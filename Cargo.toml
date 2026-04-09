@@ -4,7 +4,8 @@ version = "0.1.1"
 edition = "2024"
 description = "Jittered fractional indexing for collision avoidance"
 license = "CC0-1.0"
-keywords = ["fractional-indexing", "ordering", "jitter", "crdt"]
+repository = "https://github.com/sokhuong-uon/jittered-fractional-indexing"
+keywords = ["fractional-indexing", "ordering", "jitter", "crdt", "sorting"]
 categories = ["data-structures", "algorithms"]
 readme = "README.md"
 
