@@ -11,10 +11,8 @@ pub fn generate_key_between_unchecked(
     b: Option<&str>,
     digits: &str,
 ) -> Result<String, Error> {
-    if let (Some(a), Some(b)) = (a, b) {
-        if a >= b {
-            return Err(Error::A(format!("{:?} >= {:?}", a, b)));
-        }
+    if let (Some(a), Some(b)) = (a, b) && a >= b {
+        return Err(Error::A(format!("{:?} >= {:?}", a, b)));
     }
 
     let first_digit = digits.chars().next().unwrap();

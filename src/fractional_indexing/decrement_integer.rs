@@ -35,10 +35,10 @@ pub fn decrement_integer(x: &str, digits: &str) -> Option<String> {
         } else {
             digs.pop();
         }
-        let result: String = std::iter::once(h).chain(digs.into_iter()).collect();
+        let result: String = std::iter::once(h).chain(digs).collect();
         return Some(result);
     }
 
-    let result: String = std::iter::once(head).chain(digs.into_iter()).collect();
+    let result: String = std::iter::once(head).chain(digs).collect();
     Some(result)
 }

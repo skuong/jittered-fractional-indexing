@@ -45,10 +45,8 @@ pub fn midpoint(a: &str, b: Option<&str>, digits: &str) -> Result<String, Error>
     }
 
     // First digits are consecutive
-    if let Some(b) = b {
-        if b.len() > 1 {
-            return Ok(b[..1].to_string());
-        }
+    if let Some(b) = b && b.len() > 1 {
+        return Ok(b[..1].to_string());
     }
 
     // `b` is None or has length 1
