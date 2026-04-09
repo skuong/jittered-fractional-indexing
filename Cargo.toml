@@ -1,6 +1,6 @@
 [package]
 name = "jittered-fractional-indexing"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "Jittered fractional indexing for collision avoidance"
 license = "CC0-1.0"
