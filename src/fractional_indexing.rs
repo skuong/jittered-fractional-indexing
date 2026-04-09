@@ -33,8 +33,8 @@ impl std::error::Error for Error {}
 
 fn get_integer_len(head: char) -> Result<usize, Error> {
     match head {
-        'a'..='z' => Ok((head as usize) - ('a' as usize) + 1),
-        'A'..='Z' => Ok(('Z' as usize) - (head as usize) + 26 + 1),
+        'a'..='z' => Ok((head as usize) - ('a' as usize) + 2),
+        'A'..='Z' => Ok(('Z' as usize) - (head as usize) + 2),
         _ => Err(Error::InvalidOrderKey(format!(
             "invalid order key head {:?}",
             head
@@ -42,7 +42,7 @@ fn get_integer_len(head: char) -> Result<usize, Error> {
     }
 }
 
-fn validate_integer(x: &str, digits: &str) -> Result<(), Error> {
+fn validate_integer(x: &str) -> Result<(), Error> {
     let head = x
         .chars()
         .next()
@@ -50,22 +50,14 @@ fn validate_integer(x: &str, digits: &str) -> Result<(), Error> {
     let expected_len = get_integer_len(head)?;
     if x.len() != expected_len {
         return Err(Error::InvalidOrderKey(format!(
-            "invalid integer part {:?}",
+            "invalid integer part of order key: {:?}",
             x
         )));
-    }
-    for ch in x.chars().skip(1) {
-        if !digits.contains(ch) {
-            return Err(Error::InvalidOrderKey(format!(
-                "invalid digit {:?} in integer {:?}",
-                ch, x
-            )));
-        }
     }
     Ok(())
 }
 
-fn get_integer_part(key: &str) -> Result<(&str, &str), Error> {
+fn get_integer_part(key: &str) -> Result<&str, Error> {
     let head = key
         .chars()
         .next()
@@ -73,11 +65,11 @@ fn get_integer_part(key: &str) -> Result<(&str, &str), Error> {
     let len = get_integer_len(head)?;
     if len > key.len() {
         return Err(Error::InvalidOrderKey(format!(
-            "truncated order key {:?}",
+            "invalid order key {:?}",
             key
         )));
     }
-    Ok((&key[..len], &key[len..]))
+    Ok(&key[..len])
 }
 
 pub fn validate_order_key(key: &str, digits: &str) -> Result<(), Error> {
@@ -87,178 +79,167 @@ pub fn validate_order_key(key: &str, digits: &str) -> Result<(), Error> {
         .collect();
     if key == min_key {
         return Err(Error::InvalidOrderKey(format!(
-            "{:?} is the minimum key",
+            "invalid order key: {:?}",
             key
         )));
     }
-    let (int_part, _) = get_integer_part(key)?;
-    validate_integer(int_part, digits)?;
+    let int_part = get_integer_part(key)?;
+    validate_integer(int_part)?;
+    let frac = &key[int_part.len()..];
+    if frac.ends_with(first_digit) {
+        return Err(Error::InvalidOrderKey(format!(
+            "invalid order key: {:?}",
+            key
+        )));
+    }
     Ok(())
 }
 
-fn increment_integer(x: &str, digits: &str) -> Option<String> {
-    validate_integer(x, digits).ok()?;
-    let d: Vec<char> = digits.chars().collect();
-    let base = d.len();
-    let mut chars: Vec<char> = x.chars().collect();
-    let n = chars.len();
-
-    let mut carry = true;
-    let mut i = n - 1;
-    loop {
-        if !carry {
-            break;
-        }
-        if i == 0 {
-            break;
-        }
-        let pos = d.iter().position(|&c| c == chars[i])?;
-        if pos + 1 < base {
-            chars[i] = d[pos + 1];
-            carry = false;
-        } else {
-            chars[i] = d[0];
-            if i == 1 {
-                break;
-            }
-        }
-        if i == 0 {
-            break;
-        }
-        i -= 1;
-    }
-
-    if carry {
-        let head = chars[0];
-        if head == 'Z' {
-            let new_head = 'a';
-            let new_len = get_integer_len(new_head).ok()?;
-            let result: String = std::iter::once(new_head)
-                .chain(std::iter::repeat_n(d[0], new_len - 1))
-                .collect();
-            return Some(result);
-        } else if head == 'z' {
-            return None;
-        }
-        let new_head = (head as u8 + 1) as char;
-        let new_len = get_integer_len(new_head).ok()?;
-        let result: String = std::iter::once(new_head)
-            .chain(std::iter::repeat_n(d[0], new_len - 1))
-            .collect();
-        return Some(result);
-    }
-
-    Some(chars.iter().collect())
-}
-
-fn decrement_integer(x: &str, digits: &str) -> Option<String> {
-    validate_integer(x, digits).ok()?;
-    let d: Vec<char> = digits.chars().collect();
-    let base = d.len();
-    let mut chars: Vec<char> = x.chars().collect();
-    let n = chars.len();
-
-    let mut borrow = true;
-    let mut i = n - 1;
-    loop {
-        if !borrow {
-            break;
-        }
-        if i == 0 {
-            break;
-        }
-        let pos = d.iter().position(|&c| c == chars[i])?;
-        if pos > 0 {
-            chars[i] = d[pos - 1];
-            borrow = false;
-        } else {
-            chars[i] = d[base - 1];
-            if i == 1 {
-                break;
-            }
-        }
-        if i == 0 {
-            break;
-        }
-        i -= 1;
-    }
-
-    if borrow {
-        let head = chars[0];
-        if head == 'A' {
-            return None;
-        } else if head == 'a' {
-            let new_head = 'Z';
-            let new_len = get_integer_len(new_head).ok()?;
-            let result: String = std::iter::once(new_head)
-                .chain(std::iter::repeat_n(d[base - 1], new_len - 1))
-                .collect();
-            return Some(result);
-        }
-        let new_head = (head as u8 - 1) as char;
-        let new_len = get_integer_len(new_head).ok()?;
-        let result: String = std::iter::once(new_head)
-            .chain(std::iter::repeat_n(d[base - 1], new_len - 1))
-            .collect();
-        return Some(result);
-    }
-
-    while chars.len() > 1 && *chars.last().unwrap() == d[0] {
-        chars.pop();
-    }
-
-    Some(chars.iter().collect())
-}
-
+/// `a` may be empty string, `b` is None or non-empty string.
+/// `a < b` lexicographically if `b` is non-null.
+/// No trailing zeros allowed.
 fn midpoint(a: &str, b: Option<&str>, digits: &str) -> Result<String, Error> {
     let d: Vec<char> = digits.chars().collect();
-    let base = d.len();
+    let zero = d[0];
 
     if let Some(b) = b {
-        let prefix_len = a
-            .chars()
-            .zip(b.chars())
-            .take_while(|(ac, bc)| ac == bc)
-            .count();
-        if prefix_len > 0 {
-            let prefix = &a[..prefix_len];
-            let rest = midpoint(&a[prefix_len..], Some(&b[prefix_len..]), digits)?;
-            return Ok(format!("{}{}", prefix, rest));
+        // Remove longest common prefix. Pad `a` with zeros as we go.
+        let mut n = 0;
+        let a_chars: Vec<char> = a.chars().collect();
+        let b_chars: Vec<char> = b.chars().collect();
+        while {
+            let a_ch = if n < a_chars.len() { a_chars[n] } else { zero };
+            a_ch == b_chars[n]
+        } {
+            n += 1;
+        }
+        if n > 0 {
+            let rest = midpoint(
+                &a.get(n..).unwrap_or(""),
+                Some(&b[n..]),
+                digits,
+            )?;
+            return Ok(format!("{}{}", &b[..n], rest));
         }
     }
 
-    let a_digit_idx = a
-        .chars()
-        .next()
-        .and_then(|c| d.iter().position(|&x| x == c))
-        .unwrap_or(0);
+    // First digits (or lack of digit) are different
+    let digit_a: usize = if !a.is_empty() {
+        a.chars()
+            .next()
+            .and_then(|c| d.iter().position(|&x| x == c))
+            .unwrap_or(0)
+    } else {
+        0
+    };
 
-    let b_digit_idx: usize = b
+    let digit_b: usize = b
         .and_then(|b| b.chars().next())
         .and_then(|c| d.iter().position(|&x| x == c))
-        .unwrap_or(base);
+        .unwrap_or(d.len());
 
-    if b_digit_idx - a_digit_idx > 1 {
-        let mid = (a_digit_idx + b_digit_idx) / 2;
+    if digit_b - digit_a > 1 {
+        let mid = ((digit_a as f64 + digit_b as f64) * 0.5).round() as usize;
         return Ok(d[mid].to_string());
     }
 
-    if let Some(b) = b
-        && b.len() > 1
-    {
-        return Ok(b[..1].to_string());
-    }
-
-    if b.is_none() && a == d[0].to_string() {
-        let mid = (a_digit_idx + base) / 4;
-        if mid < base {
-            return Ok(d[mid].to_string());
+    // First digits are consecutive
+    if let Some(b) = b {
+        if b.len() > 1 {
+            return Ok(b[..1].to_string());
         }
     }
 
+    // `b` is None or has length 1
     let a_rest = if a.len() > 1 { &a[1..] } else { "" };
     let rest = midpoint(a_rest, None, digits)?;
-    Ok(format!("{}{}", d[a_digit_idx], rest))
+    Ok(format!("{}{}", d[digit_a], rest))
+}
+
+fn increment_integer(x: &str, digits: &str) -> Option<String> {
+    validate_integer(x).ok()?;
+    let d: Vec<char> = digits.chars().collect();
+    let base = d.len();
+    let chars: Vec<char> = x.chars().collect();
+    let head = chars[0];
+    let mut digs: Vec<char> = chars[1..].to_vec();
+
+    let mut carry = true;
+    for i in (0..digs.len()).rev() {
+        if !carry {
+            break;
+        }
+        let pos = d.iter().position(|&c| c == digs[i])? + 1;
+        if pos == base {
+            digs[i] = d[0];
+        } else {
+            digs[i] = d[pos];
+            carry = false;
+        }
+    }
+
+    if carry {
+        if head == 'Z' {
+            return Some(format!("a{}", d[0]));
+        }
+        if head == 'z' {
+            return None;
+        }
+        let h = (head as u8 + 1) as char;
+        if h > 'a' {
+            digs.push(d[0]);
+        } else {
+            digs.pop();
+        }
+        let result: String = std::iter::once(h).chain(digs.into_iter()).collect();
+        return Some(result);
+    }
+
+    let result: String = std::iter::once(head).chain(digs.into_iter()).collect();
+    Some(result)
+}
+
+fn decrement_integer(x: &str, digits: &str) -> Option<String> {
+    validate_integer(x).ok()?;
+    let d: Vec<char> = digits.chars().collect();
+    let base = d.len();
+    let chars: Vec<char> = x.chars().collect();
+    let head = chars[0];
+    let mut digs: Vec<char> = chars[1..].to_vec();
+
+    let mut borrow = true;
+    for i in (0..digs.len()).rev() {
+        if !borrow {
+            break;
+        }
+        let pos = d.iter().position(|&c| c == digs[i])?;
+        if pos == 0 {
+            digs[i] = d[base - 1];
+        } else {
+            digs[i] = d[pos - 1];
+            borrow = false;
+        }
+    }
+
+    if borrow {
+        if head == 'a' {
+            return Some(format!("Z{}", d[base - 1]));
+        }
+        if head == 'A' {
+            return None;
+        }
+        let h = (head as u8 - 1) as char;
+        if h < 'Z' {
+            digs.push(d[base - 1]);
+        } else {
+            digs.pop();
+        }
+        let result: String = std::iter::once(h).chain(digs.into_iter()).collect();
+        return Some(result);
+    }
+
+    let result: String = std::iter::once(head).chain(digs.into_iter()).collect();
+    Some(result)
 }
 
 /// Generate one key between `a` and `b`.
@@ -268,62 +249,67 @@ pub fn generate_key_between_unchecked(
     b: Option<&str>,
     digits: &str,
 ) -> Result<String, Error> {
-    if let (Some(a), Some(b)) = (a, b)
-        && a >= b
-    {
-        return Err(Error::A(format!("a ({:?}) >= b ({:?})", a, b)));
+    if let (Some(a), Some(b)) = (a, b) {
+        if a >= b {
+            return Err(Error::A(format!("{:?} >= {:?}", a, b)));
+        }
     }
 
-    match (a, b) {
-        (None, None) => {
-            let d: Vec<char> = digits.chars().collect();
-            Ok(format!("a{}", d[0]))
+    let first_digit = digits.chars().next().unwrap();
+
+    if a.is_none() {
+        if b.is_none() {
+            return Ok(format!("a{}", first_digit));
         }
-        (None, Some(b)) => {
-            let (b_int, b_frac) = get_integer_part(b)?;
-            if let Some(dec) = decrement_integer(b_int, digits) {
-                return Ok(dec);
-            }
-            if b_frac.is_empty() {
-                return Err(Error::A("cannot go below minimum key".into()));
-            }
-            let mid = midpoint("", Some(b_frac), digits)?;
-            Ok(format!("{}{}", b_int, mid))
+        let b = b.unwrap();
+        let ib = get_integer_part(b)?;
+        let fb = &b[ib.len()..];
+
+        let min_key: String = std::iter::once('A')
+            .chain(std::iter::repeat_n(first_digit, 26))
+            .collect();
+        if ib == min_key {
+            let mid = midpoint("", Some(fb), digits)?;
+            return Ok(format!("{}{}", ib, mid));
         }
-        (Some(a), None) => {
-            let (a_int, a_frac) = get_integer_part(a)?;
-            if let Some(inc) = increment_integer(a_int, digits) {
-                return Ok(inc);
-            }
-            let mid = midpoint(a_frac, None, digits)?;
-            Ok(format!("{}{}", a_int, mid))
+        if ib < b {
+            return Ok(ib.to_string());
         }
-        (Some(a), Some(b)) => {
-            let (a_int, a_frac) = get_integer_part(a)?;
-            let (b_int, b_frac) = get_integer_part(b)?;
-            if a_int == b_int {
-                let mid = midpoint(a_frac, Some(b_frac), digits)?;
-                let result = format!("{}{}", a_int, mid);
-                if result.as_str() > a && result.as_str() < b {
-                    return Ok(result);
-                }
-                if let Some(inc) = increment_integer(a_int, digits)
-                    && inc.as_str() < b
-                {
-                    let mid2 = midpoint("", None, digits)?;
-                    return Ok(format!("{}{}", inc, mid2));
-                }
-                return Ok(result);
-            }
-            if let Some(inc) = increment_integer(a_int, digits)
-                && (inc.as_str() < b_int || (inc == b_int && b_frac.is_empty()))
-            {
-                return Ok(inc);
-            }
-            let mid = midpoint(a_frac, None, digits)?;
-            Ok(format!("{}{}", a_int, mid))
-        }
+        let res = decrement_integer(ib, digits)
+            .ok_or_else(|| Error::A("cannot decrement any more".into()))?;
+        return Ok(res);
     }
+
+    if b.is_none() {
+        let a = a.unwrap();
+        let ia = get_integer_part(a)?;
+        let fa = &a[ia.len()..];
+        if let Some(inc) = increment_integer(ia, digits) {
+            return Ok(inc);
+        }
+        let mid = midpoint(fa, None, digits)?;
+        return Ok(format!("{}{}", ia, mid));
+    }
+
+    let a = a.unwrap();
+    let b = b.unwrap();
+    let ia = get_integer_part(a)?;
+    let fa = &a[ia.len()..];
+    let ib = get_integer_part(b)?;
+    let fb = &b[ib.len()..];
+
+    if ia == ib {
+        let mid = midpoint(fa, Some(fb), digits)?;
+        return Ok(format!("{}{}", ia, mid));
+    }
+
+    let inc = increment_integer(ia, digits)
+        .ok_or_else(|| Error::A("cannot increment any more".into()))?;
+    if inc.as_str() < b {
+        return Ok(inc);
+    }
+    let mid = midpoint(fa, None, digits)?;
+    Ok(format!("{}{}", ia, mid))
 }
 
 /// Generate one key between `a` and `b`, with validation.
@@ -447,6 +433,11 @@ mod tests {
     fn validate_order_key_accepts_valid() {
         assert!(validate_order_key("a0", BASE_62_DIGITS).is_ok());
         assert!(validate_order_key("a1", BASE_62_DIGITS).is_ok());
-        assert!(validate_order_key("b0", BASE_62_DIGITS).is_ok());
+        assert!(validate_order_key("b00", BASE_62_DIGITS).is_ok());
+    }
+
+    #[test]
+    fn validate_order_key_rejects_trailing_zero() {
+        assert!(validate_order_key("a00", BASE_62_DIGITS).is_err());
     }
 }

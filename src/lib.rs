@@ -113,8 +113,11 @@ fn jittered_key_between(
 ) -> Result<String, Error> {
     let mut low = a.map(str::to_owned);
     let mut high = b.map(str::to_owned);
-    let mut mid =
-        fractional_indexing::generate_key_between_unchecked(low.as_deref(), high.as_deref(), digits)?;
+    let mut mid = fractional_indexing::generate_key_between_unchecked(
+        low.as_deref(),
+        high.as_deref(),
+        digits,
+    )?;
 
     for _ in 0..jitter_bits {
         let bit = get_random_bit();
