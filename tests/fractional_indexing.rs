@@ -1,7 +1,7 @@
 // These tests exercise the base fractional indexing logic without jitter.
 
 fn gen_one(a: Option<&str>, b: Option<&str>) -> String {
-    use jittered_fractional_indexing::{generate_key_between, Options};
+    use jittered_fractional_indexing::{Options, generate_key_between};
     generate_key_between(
         a,
         b,
@@ -14,7 +14,7 @@ fn gen_one(a: Option<&str>, b: Option<&str>) -> String {
 }
 
 fn gen_n(a: Option<&str>, b: Option<&str>, n: usize) -> Vec<String> {
-    use jittered_fractional_indexing::{generate_n_keys_between, Options};
+    use jittered_fractional_indexing::{Options, generate_n_keys_between};
     generate_n_keys_between(
         a,
         b,
@@ -75,7 +75,7 @@ fn n_keys_zero() {
 
 #[test]
 fn validate_order_key_rejects_minimum() {
-    use jittered_fractional_indexing::{validate_order_key, BASE_62_DIGITS};
+    use jittered_fractional_indexing::{BASE_62_DIGITS, validate_order_key};
     let min_key: String = std::iter::once('A')
         .chain(std::iter::repeat_n('0', 26))
         .collect();
@@ -84,7 +84,7 @@ fn validate_order_key_rejects_minimum() {
 
 #[test]
 fn validate_order_key_accepts_valid() {
-    use jittered_fractional_indexing::{validate_order_key, BASE_62_DIGITS};
+    use jittered_fractional_indexing::{BASE_62_DIGITS, validate_order_key};
     assert!(validate_order_key("a0", BASE_62_DIGITS).is_ok());
     assert!(validate_order_key("a1", BASE_62_DIGITS).is_ok());
     assert!(validate_order_key("b00", BASE_62_DIGITS).is_ok());
@@ -92,6 +92,6 @@ fn validate_order_key_accepts_valid() {
 
 #[test]
 fn validate_order_key_rejects_trailing_zero() {
-    use jittered_fractional_indexing::{validate_order_key, BASE_62_DIGITS};
+    use jittered_fractional_indexing::{BASE_62_DIGITS, validate_order_key};
     assert!(validate_order_key("a00", BASE_62_DIGITS).is_err());
 }
