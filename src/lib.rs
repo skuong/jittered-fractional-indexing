@@ -40,15 +40,15 @@
 //! Reduce it by increasing `jitter_bits`, or supply a cryptographic RNG via
 //! [`Options::get_random_bit`].
 
+mod default_random_bit;
 mod error;
 mod fractional_indexing;
-mod generate;
-mod jitter;
+mod generate_keys;
+mod jittered_key_between;
 mod options;
-mod random_number_generator;
 
+pub use default_random_bit::default_random_bit;
 pub use error::Error;
 pub use fractional_indexing::{BASE_62_DIGITS, validate_order_key};
-pub use generate::{generate_key_between, generate_n_keys_between};
+pub use generate_keys::{generate_key_between, generate_n_keys_between};
 pub use options::{DEFAULT_JITTER_BITS, Options};
-pub use random_number_generator::default_random_bit;

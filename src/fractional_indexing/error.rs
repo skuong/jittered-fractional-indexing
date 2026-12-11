@@ -1,14 +1,25 @@
+/// Errors from the base (unjittered) fractional indexing logic.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
+    /// The key is not a well-formed order key.
     InvalidOrderKey(String),
-    A(String),
+    /// The lower bound is not strictly below the upper bound.
+    BoundsNotInOrder(String),
+    /// There is no room left to make a key beyond this bound.
+    KeySpaceExhausted(String),
 }
 
 impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Error::InvalidOrderKey(s) => write!(f, "invalid order key: {}", s),
-            Error::A(s) => write!(f, "{}", s),
+            Error::InvalidOrderKey(details) => write!(formatter, "invalid order key: {details}"),
+            Error::BoundsNotInOrder(details) => {
+                write!(
+                    formatter,
+                    "lower bound must be below upper bound: {details}"
+                )
+            }
+            Error::KeySpaceExhausted(details) => write!(formatter, "{details}"),
         }
     }
 }
