@@ -282,3 +282,57 @@ fn jitter_can_move_a_key_outward_past_an_open_bound() {
     let key_above_a0 = generate_key_between(Some("a0"), None, always_keep_upper_half).unwrap();
     assert!(key_above_a0.as_str() > "a1", "{key_above_a0}");
 }
+
+/// Each case is `(description, lower bound, upper bound)`.
+fn invalid_bound_cases() -> Vec<(&'static str, Option<String>, Option<String>)> {
+    let reserved_smallest_integer_part = format!("A{}", "0".repeat(26));
+    let key = |text: &str| Some(text.to_owned());
+    vec![
+        ("lower bound with trailing zero", key("a00"), None),
+        ("upper bound with trailing zero", None, key("a00")),
+        (
+            "upper bound with trailing zero above a valid lower bound",
+            key("a0"),
+            key("a00"),
+        ),
+        (
+            "reserved smallest integer part",
+            None,
+            Some(reserved_smallest_integer_part),
+        ),
+        ("lower bound above upper bound", key("a1"), key("a0")),
+        ("lower bound equal to upper bound", key("a0"), key("a0")),
+        ("empty key", key(""), None),
+        ("head that is not a letter", key("!0"), None),
+        ("integer part too short for its head", key("b0"), None),
+    ]
+}
+
+/// Regression: invalid bounds used to be accepted or to panic.
+#[test]
+fn invalid_bounds_are_rejected() {
+    for (description, lower_bound, upper_bound) in invalid_bound_cases() {
+        for jitter_bits in [0, 1, 30] {
+            let single_key = generate_key_between(
+                lower_bound.as_deref(),
+                upper_bound.as_deref(),
+                jitter(jitter_bits),
+            );
+            assert!(
+                single_key.is_err(),
+                "{description}, {jitter_bits} jitter bits: {single_key:?}"
+            );
+
+            let two_keys = generate_n_keys_between(
+                lower_bound.as_deref(),
+                upper_bound.as_deref(),
+                2,
+                jitter(jitter_bits),
+            );
+            assert!(
+                two_keys.is_err(),
+                "{description}, {jitter_bits} jitter bits: {two_keys:?}"
+            );
+        }
+    }
+}

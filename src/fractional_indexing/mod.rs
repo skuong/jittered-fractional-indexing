@@ -16,6 +16,7 @@ mod validate_integer;
 
 pub use digits::BASE_62_DIGITS;
 pub use error::Error;
+pub use generate_key_between::generate_key_between;
 pub use generate_key_between_unchecked::generate_key_between_unchecked;
 pub use generate_n_keys_between::generate_n_keys_between;
 pub use validate::validate_order_key;
