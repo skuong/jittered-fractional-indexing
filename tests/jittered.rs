@@ -232,3 +232,53 @@ fn deep_keys_stay_short() {
     }
     assert!(high.len() <= 30, "key grew unexpectedly long: {}", high);
 }
+
+/// Regression: with an open bound the jitter steps used to be skipped, so
+/// `(None, None)` always returned "a0".
+#[test]
+fn keys_with_open_bounds_are_jittered() {
+    let open_bound_cases: &[(Option<&str>, Option<&str>)] =
+        &[(None, None), (Some("a0"), None), (None, Some("a0"))];
+
+    for &(lower_bound, upper_bound) in open_bound_cases {
+        let distinct_keys: HashSet<String> = (0..200)
+            .map(|_| generate_key_between(lower_bound, upper_bound, jitter(16)).unwrap())
+            .collect();
+        assert!(
+            distinct_keys.len() > 150,
+            "only {} distinct keys between {lower_bound:?} and {upper_bound:?}",
+            distinct_keys.len()
+        );
+        for key in &distinct_keys {
+            assert!(
+                lower_bound.is_none_or(|lower| key.as_str() > lower),
+                "{key} <= {lower_bound:?}"
+            );
+            assert!(
+                upper_bound.is_none_or(|upper| key.as_str() < upper),
+                "{key} >= {upper_bound:?}"
+            );
+        }
+    }
+}
+
+/// With an open bound, jitter must be able to move the key outward past the
+/// first unjittered key, as upstream does.
+#[test]
+fn jitter_can_move_a_key_outward_past_an_open_bound() {
+    let always_keep_lower_half = Options {
+        digits: None,
+        jitter_bits: 8,
+        get_random_bit: || false,
+    };
+    let key_below_a0 = generate_key_between(None, Some("a0"), always_keep_lower_half).unwrap();
+    assert!(key_below_a0.as_str() < "Zz", "{key_below_a0}");
+
+    let always_keep_upper_half = Options {
+        digits: None,
+        jitter_bits: 8,
+        get_random_bit: || true,
+    };
+    let key_above_a0 = generate_key_between(Some("a0"), None, always_keep_upper_half).unwrap();
+    assert!(key_above_a0.as_str() > "a1", "{key_above_a0}");
+}

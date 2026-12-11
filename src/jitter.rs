@@ -17,17 +17,13 @@ pub fn jittered_key_between(
     )?;
 
     for _ in 0..jitter_bits {
-        let bit = get_random_bit();
-        let (new_low, new_high) = if bit {
-            (Some(mid.clone()), high.clone())
+        // Always narrow the range, even when one bound is open (`None`):
+        // `low < mid < high` holds by construction.
+        let keep_upper_half = get_random_bit();
+        if keep_upper_half {
+            low = Some(mid);
         } else {
-            (low.clone(), Some(mid.clone()))
-        };
-        if let (Some(l), Some(h)) = (&new_low, &new_high)
-            && l < h
-        {
-            low = new_low;
-            high = new_high;
+            high = Some(mid);
         }
         mid = fractional_indexing::generate_key_between_unchecked(
             low.as_deref(),
