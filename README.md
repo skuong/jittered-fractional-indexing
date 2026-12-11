@@ -13,7 +13,7 @@ jitter strategy as the TypeScript original.
 
 ```toml
 [dependencies]
-jittered-fractional-indexing = "0.1.1"
+jittered-fractional-indexing = "0.1.3"
 ```
 
 ```rust
