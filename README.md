@@ -66,7 +66,7 @@ pub fn generate_n_keys_between<F: FnMut() -> bool>(
 |---|---|---|---|
 | `digits` | `Option<String>` | `BASE_62_DIGITS` | Character alphabet |
 | `jitter_bits` | `u32` | `30` | Bits of entropy per key |
-| `get_random_bit` | `FnMut() -> bool` | Xorshift64 | Random bit source |
+| `get_random_bit` | `FnMut() -> bool` | SplitMix64, randomly seeded | Random bit source |
 
 ### Cryptographic randomness
 

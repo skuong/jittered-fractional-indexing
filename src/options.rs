@@ -12,7 +12,7 @@ pub struct Options<F: FnMut() -> bool = fn() -> bool> {
     /// Bits of jitter per key. Defaults to [`DEFAULT_JITTER_BITS`] (30).
     pub jitter_bits: u32,
     /// Random bit source. Must return `true`/`false` with equal probability.
-    /// Defaults to an Xorshift64 PRNG. For cryptographic use, supply
+    /// Defaults to a randomly seeded SplitMix64 PRNG. For cryptographic use, supply
     /// `crypto::getRandomValues`-backed logic here.
     pub get_random_bit: F,
 }
