@@ -42,21 +42,21 @@ for i in 1..keys.len() { assert!(keys[i] > keys[i-1]); }
 ### `generate_key_between`
 
 ```rust
-pub fn generate_key_between<F: FnMut() -> bool>(
-    a: Option<&str>,   // lower bound, None = no lower bound
-    b: Option<&str>,   // upper bound, None = no upper bound
-    opts: Options<F>,
+pub fn generate_key_between<RandomBitSource: FnMut() -> bool>(
+    lower_bound: Option<&str>, // None = no lower bound
+    upper_bound: Option<&str>, // None = no upper bound
+    options: Options<RandomBitSource>,
 ) -> Result<String, Error>
 ```
 
 ### `generate_n_keys_between`
 
 ```rust
-pub fn generate_n_keys_between<F: FnMut() -> bool>(
-    a: Option<&str>,
-    b: Option<&str>,
-    n: usize,
-    opts: Options<F>,
+pub fn generate_n_keys_between<RandomBitSource: FnMut() -> bool>(
+    lower_bound: Option<&str>,
+    upper_bound: Option<&str>,
+    count: usize,
+    options: Options<RandomBitSource>,
 ) -> Result<Vec<String>, Error>
 ```
 

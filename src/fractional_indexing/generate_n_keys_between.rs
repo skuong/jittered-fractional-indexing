@@ -1,45 +1,78 @@
 use super::error::Error;
 use super::generate_key_between::generate_key_between;
 
-/// Generate `n` keys between `a` and `b`, in sorted order.
+/// Generates `count` keys between `lower_bound` and `upper_bound`, in
+/// ascending order.
 pub fn generate_n_keys_between(
-    a: Option<&str>,
-    b: Option<&str>,
-    n: usize,
+    lower_bound: Option<&str>,
+    upper_bound: Option<&str>,
+    count: usize,
     digits: &str,
 ) -> Result<Vec<String>, Error> {
-    if n == 0 {
-        return Ok(vec![]);
+    match (count, lower_bound, upper_bound) {
+        (0, _, _) => Ok(vec![]),
+        (1, _, _) => Ok(vec![generate_key_between(
+            lower_bound,
+            upper_bound,
+            digits,
+        )?]),
+        (_, _, None) => keys_counting_upwards(lower_bound, count, digits),
+        (_, None, Some(upper)) => keys_counting_downwards(upper, count, digits),
+        (_, Some(_), Some(_)) => keys_by_splitting_in_half(lower_bound, upper_bound, count, digits),
     }
-    if n == 1 {
-        return Ok(vec![generate_key_between(a, b, digits)?]);
+}
+
+/// Each key is the next one above the previous, starting above `lower_bound`.
+fn keys_counting_upwards(
+    lower_bound: Option<&str>,
+    count: usize,
+    digits: &str,
+) -> Result<Vec<String>, Error> {
+    let mut keys = Vec::with_capacity(count);
+    let mut previous_key = generate_key_between(lower_bound, None, digits)?;
+    keys.push(previous_key.clone());
+    for _ in 1..count {
+        previous_key = generate_key_between(Some(&previous_key), None, digits)?;
+        keys.push(previous_key.clone());
     }
-    if b.is_none() {
-        let mut result = Vec::with_capacity(n);
-        let mut c = generate_key_between(a, b, digits)?;
-        result.push(c.clone());
-        for _ in 0..n - 1 {
-            c = generate_key_between(Some(&c), b, digits)?;
-            result.push(c.clone());
-        }
-        return Ok(result);
+    Ok(keys)
+}
+
+/// Each key is the next one below the previous, starting below `upper_bound`;
+/// the result is then put back in ascending order.
+fn keys_counting_downwards(
+    upper_bound: &str,
+    count: usize,
+    digits: &str,
+) -> Result<Vec<String>, Error> {
+    let mut keys = Vec::with_capacity(count);
+    let mut previous_key = generate_key_between(None, Some(upper_bound), digits)?;
+    keys.push(previous_key.clone());
+    for _ in 1..count {
+        previous_key = generate_key_between(None, Some(&previous_key), digits)?;
+        keys.push(previous_key.clone());
     }
-    if a.is_none() {
-        let mut result = Vec::with_capacity(n);
-        let mut c = generate_key_between(a, b, digits)?;
-        result.push(c.clone());
-        for _ in 0..n - 1 {
-            c = generate_key_between(a, Some(&c), digits)?;
-            result.push(c.clone());
-        }
-        result.reverse();
-        return Ok(result);
-    }
-    let mid = n / 2;
-    let mid_key = generate_key_between(a, b, digits)?;
-    let mut left = generate_n_keys_between(a, Some(&mid_key), mid, digits)?;
-    let right = generate_n_keys_between(Some(&mid_key), b, n - mid - 1, digits)?;
-    left.push(mid_key);
-    left.extend(right);
-    Ok(left)
+    keys.reverse();
+    Ok(keys)
+}
+
+/// Picks the middle key, then fills each half recursively, which keeps the
+/// keys evenly spread and short.
+fn keys_by_splitting_in_half(
+    lower_bound: Option<&str>,
+    upper_bound: Option<&str>,
+    count: usize,
+    digits: &str,
+) -> Result<Vec<String>, Error> {
+    let count_below_middle = count / 2;
+    let count_above_middle = count - count_below_middle - 1;
+    let middle_key = generate_key_between(lower_bound, upper_bound, digits)?;
+
+    let mut keys =
+        generate_n_keys_between(lower_bound, Some(&middle_key), count_below_middle, digits)?;
+    let keys_above_middle =
+        generate_n_keys_between(Some(&middle_key), upper_bound, count_above_middle, digits)?;
+    keys.push(middle_key);
+    keys.extend(keys_above_middle);
+    Ok(keys)
 }
